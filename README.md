@@ -46,7 +46,133 @@
 
 - 知识库负责知识管理与有来源证据的上下文服务；智能体负责对话、任务编排和工具调用。
 - 实时数据采集、设备控制及基于运行数据的诊断计算由外部系统负责。
-- 知识库提供规则依据和候选原因，检索结果不等同于已验证的诊断结论。
+- 知识库管理诊断规则正文、适用条件、版本与证据，提供判断依据和候选原因；领域分析服务管理可执行规则与运行参数，并执行诊断计算。检索结果不等同于已验证的诊断结论。
+
+## 项目架构
+
+当前采用**模块化单体架构**：一个 Python / FastAPI 应用提供桌面工作台和知识 API，内部按本体、摄取、构建、治理、检索等职责划分模块。Neo4j 保存来源版本、原文片段（Chunk）、本体、知识图谱、发布记录及检索索引；外部模型按需参与抽取、辅助复核和向量化。
+
+下图是面向生产的**目标逻辑架构**。从上到下阅读：① 将资料形成候选并审核；② 保存正式发布的知识及其证据；③ 向用户和业务系统提供知识。箭头表示资料处理、证据引用或结果交付，具体含义见连线文字。框内是职责边界，不要求分别部署为微服务；当前实现与目标的差异见图后说明。
+
+![工业权威知识库目标架构：知识建设与治理、权威知识核心、只读知识服务](docs/assets/knowledge-architecture.svg)
+
+[查看可缩放的 SVG 原图](docs/assets/knowledge-architecture.svg)
+
+<details>
+<summary>查看 Mermaid 逻辑源码</summary>
+
+以下源码与 SVG 保持相同的节点和关系；修改架构逻辑时须同步更新两者。
+
+```mermaid
+flowchart TB
+    SOURCE["受控资料来源<br/>技术文档 · 设备拓扑 · 经复核的案例"]
+    EXPERT["知识工作台 · 管理入口<br/>领域专家 / 知识管理员"]
+    CONSUMER["知识使用方<br/>工作台用户 · 业务应用<br/>DeerFlow / 领域分析服务"]
+
+    subgraph KB["本项目 · 工业权威知识库"]
+        direction TB
+
+        subgraph WRITE["① 知识建设与治理"]
+            direction TB
+            INGEST["来源接入<br/>来源登记 · 不可变归档 · 解析切分"]
+            ONTOLOGY["领域定义<br/>版本化本体 · 知识包 · 导入映射"]
+            CANDIDATE["候选知识构建<br/>映射 / 模型抽取 · 约束校验"]
+            GOVERN["知识审核与发布<br/>身份确认 · 证据复核 · 冲突处理"]
+            INGEST -->|解析后的资料| CANDIDATE
+            ONTOLOGY -->|结构与映射约束| CANDIDATE
+            CANDIDATE -->|候选及其证据| GOVERN
+        end
+
+        subgraph CORE["② 权威知识核心"]
+            direction TB
+            EVIDENCE["不可变证据库<br/>来源版本 · 校验和<br/>原文片段（Chunk）及位置"]
+            RELEASE["已发布知识版本<br/>本体 · 实体与事实 · 证据引用<br/>适用范围 · 来源等级 · 审核记录"]
+            RELEASE -->|事实追溯| EVIDENCE
+        end
+
+        subgraph SERVE["③ 只读知识服务"]
+            direction TB
+            RETRIEVAL["知识检索与浏览<br/>关键词 / 向量召回 · 有界图扩展"]
+            API["版本化知识与证据 API<br/>稳定对象 ID · 发布版本 · 精确引用<br/>冲突 / 证据不足 / 不完整状态"]
+            RETRIEVAL -->|检索结果与引用| API
+        end
+
+        INGEST -->|原文与定位| EVIDENCE
+        GOVERN -->|发布校验与显式批准| RELEASE
+        RELEASE -->|限定发布版本与权限| RETRIEVAL
+        EVIDENCE -->|授权证据读取| API
+    end
+
+    SOURCE -->|登记 / 导入| INGEST
+    EXPERT -->|本体维护| ONTOLOGY
+    EXPERT -->|候选复核与发布管理| GOVERN
+    API -->|知识与证据上下文| CONSUMER
+
+    classDef authoritative fill:#e8f3ee,stroke:#26734d,stroke-width:2px,color:#173d2a;
+    class EVIDENCE,RELEASE authoritative;
+```
+
+</details>
+
+
+### 读图需要理解的几个对象
+
+| 对象 | 在项目中的含义 |
+| --- | --- |
+| 本体 | 定义允许有哪些实体类型、属性、关系和约束，例如设备类型与连接关系；具体设备实例由知识条目承载。 |
+| 知识包与导入映射 | 知识包装配领域内容，映射说明怎样把某种源文件转换为符合本体的候选知识。 |
+| 来源版本与 Chunk | 来源版本保存某次资料内容；Chunk 是能定位回该版本原文的片段，引用须绑定具体版本与位置。 |
+| 候选知识 | 从资料中提取或人工形成、等待复核的实体与事实，不能仅因入库就作为正式知识提供。 |
+| 发布版本 | 将审核后的知识修订、本体版本及来源证据绑定为一个可追溯的整体，供检索、历史比较与受控切换。 |
+
+图中绿色区域是知识与证据的持久化核心。**原文不可变只保证证据未被覆盖，不代表内容必然正确；知识获准发布也不代表来源等级自动提高。** 模型是抽取、辅助复核、向量化和重排的依赖，未单独画成业务层。
+
+**权威边界。** 原始资料、模型输出和候选知识分别保留，候选不能直接进入正式检索。发布前校验本体、稳定身份、证据、依赖和权限；发布版本绑定具体本体版本、知识修订与来源版本。来源等级、形成方式和审核状态独立记录，人工批准不自动提升来源权威性；适用设备、项目与有效时间必须明确，冲突不能静默覆盖。审核工作台通过独立管理接口访问候选与历史记录。
+
+**服务边界。** 工作台和外部系统均经服务端认证；租户、项目与访问权限在召回、图扩展、计数和证据读取中执行。检索及后续证据读取绑定发布版本，同时复核当前权限和撤回状态。外部系统获得知识与引用，不获得数据库直连或任意 Cypher 权限。知识库保存规则正文、适用条件与证据；规则执行、实时测点数据、诊断结论和控制动作归外部系统负责，分析结果重新入库须走来源登记与治理流程。
+
+### 当前实现与生产目标
+
+| 方面 | 当前代码与运行方式 | 生产目标与待验收内容 |
+| --- | --- | --- |
+| 部署与任务执行 | FastAPI 模块化单体；构建与普通业务请求共用有界执行线程池，构建任务有持久化记录。 | 长任务使用独立执行容量；明确并验证幂等、重试、取消及重启恢复，避免影响交互查询。 |
+| 知识与证据存储 | Neo4j 保存知识、来源、Chunk、治理记录与索引；上传原始内容也可保存在数据库审计制品中。 | 原始制品由不可变文件存储承载，Neo4j 保留知识和证据关联；验证两者的一致备份恢复。 |
+| 检索与平台对接 | 已有知识与证据 API、检索和图谱浏览代码；当前工作台未开放最终回答权限，外部平台尚未完成对接。 | 明确跨请求的发布版本绑定；按发布版本和嵌入模型版本管理索引，就绪后再提供服务，完成外部契约联调。 |
+
+关键词与向量索引是可重建的检索投影，初期可继续使用 Neo4j 索引。“有界检索”表示召回数量、图扩展、上下文和耗时均有上限，达到上限须返回不完整状态。
+
+生产验收还须覆盖权限隔离、发布一致性、来源撤回、证据可追溯性、检索质量、限流超时及审计监控。表中的当前实现描述来自代码结构，不代表已完成当前 VPS 的运行验收。
+
+### 模块与代码入口
+
+下表将图中职责对应到当前代码。模块目录均位于 [`src/graphrag_prod/`](src/graphrag_prod/)；② 是由多个模块共同维护的数据核心，没有单独的“权威库服务”进程。
+
+| 图中位置 | 代码入口 | 负责的工作 |
+| --- | --- | --- |
+| 工作台与接入 | [`playground/`](src/graphrag_prod/playground/)、[`api/`](src/graphrag_prod/api/) | 桌面页面与工作区、HTTP 契约、认证和请求预算；管理操作与只读操作分别授权。 |
+| ① 领域定义 | [`ontology/`](src/graphrag_prod/ontology/) | 本体解析、类型与关系约束、本体来源版本和启用状态。 |
+| ① 来源接入与候选构建 | [`construction/`](src/graphrag_prod/construction/)、[`ingestion/`](src/graphrag_prod/ingestion/) | 前者负责解析、切片、映射和抽取；后者负责来源版本、向量化、索引及增量生命周期。 |
+| ① 审核发布 → ② 发布版本 | [`knowledge/`](src/graphrag_prod/knowledge/) | 实体身份、候选复核、证据管理、发布与撤回、历史比较。 |
+| ② 图数据与证据基础 | [`graph/`](src/graphrag_prod/graph/) | Neo4j 迁移、来源溯源、图查询、质量检查与可视化布局。 |
+| ③ 知识服务 | [`retrieval/`](src/graphrag_prod/retrieval/)、[`api/`](src/graphrag_prod/api/) | 有界召回与图扩展、证据上下文和对外接口；图谱浏览复用 `graph/`。 |
+| 可选回答能力 | [`generation/`](src/graphrag_prod/generation/) | 带引用回答与引用校验；当前工作台未开放最终回答权限，平台最终回答由 DeerFlow 组织。 |
+| 领域适配 | [`industrial/`](src/graphrag_prod/industrial/) | 工业来源、上传与检索范围适配；新增领域时需核查适配逻辑，不能假设仅增加配置即可完成接入。 |
+| 跨模块基础 | [`domain/`](src/graphrag_prod/domain/)、[`observability/`](src/graphrag_prod/observability/) | 稳定 ID、权限与核心模型，以及日志、指标和敏感信息脱敏。 |
+
+应用由 [`scripts/run_playground.py`](scripts/run_playground.py) 组装，当前 VPS 入口为 `127.0.0.1:8002`。工作台使用 HTML / CSS / JavaScript 模块，图谱由 Cytoscape 展示，布局通过服务端 Node.js 子进程计算。页面通过受认证的 API 访问知识。
+
+新同事阅读代码时，可先看 `scripts/run_playground.py` 如何组装依赖，再看 [`api/app.py`](src/graphrag_prod/api/app.py) 的 HTTP 入口，然后按任务选择一条路径：
+
+- **资料变成知识**：[`construction/workflow.py`](src/graphrag_prod/construction/workflow.py) → [`knowledge/review.py`](src/graphrag_prod/knowledge/review.py)，理解来源、候选、审核与发布之间的衔接。
+- **问题获得证据**：[`api/backend.py`](src/graphrag_prod/api/backend.py) → [`retrieval/engine.py`](src/graphrag_prod/retrieval/engine.py)，理解查询如何得到受权限约束的 Chunk 和引用。
+
+### 领域扩展与平台衔接
+
+领域本体定义知识结构，知识包装配领域内容，导入映射适配数据源。母线槽和循环水泵复用上述模块；设备类型、项目实例和业务阈值由受治理的资料与配置定义。映射和运行预算分别位于 [`contracts/mappings/`](contracts/mappings/) 与 [`contracts/profiles/`](contracts/profiles/)。
+
+目标平台由 DeerFlow 负责会话、任务编排和最终回答组织，领域分析服务负责诊断计算，数据适配服务负责设备与时序数据访问；本项目通过知识和证据 API 与其衔接。**这些外部系统尚未在当前项目中完成对接**，实时诊断、社区摘要和全局检索也不能视为已交付能力。
+
+架构约束、构建与发布细节及当前限制见 [架构与开发说明](docs/architecture.md)。
 
 ## 资料与知识流程
 

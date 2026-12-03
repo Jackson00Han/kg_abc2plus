@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1480" viewBox="0 0 1000 1480" role="img" aria-labelledby="diagram-title diagram-desc">
+  <title id="diagram-title">工业权威知识库：目标逻辑架构</title>
+  <desc id="diagram-desc">从上到下依次为知识建设与治理、权威知识核心、只读知识服务。资料与领域定义形成候选，经复核和显式批准后发布；发布知识及不可变证据通过受授权的接口提供给知识使用方。此图描述目标职责边界，不代表所有生产能力已经实现。</desc>
+  <!-- Logical nodes and edges match the Mermaid source in README.md. Coordinates are intentionally fixed for readable routing. -->
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1 L 9 5 L 1 9 Z" fill="#60758a"/></marker>
+  </defs>
+  <style>
+    text { font-family: DiagramNoto, "Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", sans-serif; }
+    .frame { fill:#f8fafc; stroke:#cbd5e1; stroke-width:1.5; }
+    .region { fill:#ffffff; stroke:#d5dee8; stroke-width:1.3; }
+    .core-region { fill:#f5faf7; stroke:#c9dfd1; stroke-width:1.3; }
+    .heading { fill:#1e3348; font-size:22px; font-weight:700; text-anchor:middle; }
+    .section-heading { fill:#344b61; font-size:20px; font-weight:700; text-anchor:middle; }
+    .node-box { fill:#ffffff; stroke:#a8bbcd; stroke-width:1.5; }
+    .external .node-box { fill:#f1f5f9; stroke:#c3cfdc; }
+    .authoritative .node-box { fill:#eaf5ee; stroke:#478668; stroke-width:1.8; }
+    .node-title { fill:#18354c; font-size:20px; font-weight:700; text-anchor:middle; }
+    .node-body { fill:#43586b; font-size:17px; text-anchor:middle; }
+    .authoritative .node-title { fill:#23553b; }
+    .edge { fill:none; stroke:#60758a; stroke-width:1.6; stroke-linejoin:round; stroke-linecap:round; marker-end:url(#arrow); }
+    .edge-label { fill:#52677b; font-size:16px; text-anchor:middle; }
+    .label-bg { fill:#ffffff; }
+  </style>
+  <rect width="1000" height="1480" fill="#ffffff"/>
+  <rect class="frame" x="24" y="184" width="952" height="1080" rx="16"/>
+  <text class="heading" x="500" y="218">本项目 · 工业权威知识库</text>
+  <g id="WRITE"><rect class="region" x="48" y="244" width="904" height="434" rx="12"/><text class="section-heading" x="500" y="278">① 知识建设与治理</text></g>
+  <g id="CORE"><rect class="core-region" x="48" y="748" width="904" height="230" rx="12"/><text class="section-heading" x="500" y="782">② 权威知识核心</text></g>
+  <g id="SERVE"><rect class="region" x="48" y="1030" width="904" height="210" rx="12"/><text class="section-heading" x="500" y="1064">③ 只读知识服务</text></g>
+
+  <g class="connection" data-from="SOURCE" data-to="INGEST" data-label="登记 / 导入"><path class="edge" d="M 270 140 V 304"/></g>
+  <g class="connection" data-from="EXPERT" data-to="ONTOLOGY" data-label="本体维护"><path class="edge" d="M 730 140 V 304"/></g>
+  <g class="connection" data-from="EXPERT" data-to="GOVERN" data-label="候选复核与发布管理"><path class="edge" d="M 890 84 H 922 Q 932 84 932 94 V 580 Q 932 590 922 590 H 890"/></g>
+  <g class="connection" data-from="INGEST" data-to="CANDIDATE" data-label="解析后的资料"><path class="edge" d="M 270 396 V 538"/></g>
+  <g class="connection" data-from="ONTOLOGY" data-to="CANDIDATE" data-label="结构与映射约束"><path class="edge" d="M 730 396 V 464 Q 730 474 720 474 H 360 Q 350 474 350 484 V 538"/></g>
+  <g class="connection" data-from="CANDIDATE" data-to="GOVERN" data-label="候选及其证据"><path class="edge" d="M 430 590 H 570"/></g>
+  <g class="connection" data-from="INGEST" data-to="EVIDENCE" data-label="原文与定位"><path class="edge" d="M 110 350 H 88 Q 78 350 78 360 V 878 Q 78 888 88 888 H 110"/></g>
+  <g class="connection" data-from="GOVERN" data-to="RELEASE" data-label="发布校验与显式批准"><path class="edge" d="M 730 642 V 822"/></g>
+  <g class="connection" data-from="RELEASE" data-to="EVIDENCE" data-label="事实追溯"><path class="edge" d="M 570 888 H 430"/></g>
+  <g class="connection" data-from="RELEASE" data-to="RETRIEVAL" data-label="限定发布版本与权限"><path class="edge" d="M 730 954 V 1100"/></g>
+  <g class="connection" data-from="EVIDENCE" data-to="API" data-label="授权证据读取"><path class="edge" d="M 270 954 V 1100"/></g>
+  <g class="connection" data-from="RETRIEVAL" data-to="API" data-label="检索结果与引用"><path class="edge" d="M 570 1158 H 430"/></g>
+  <g class="connection" data-from="API" data-to="CONSUMER" data-label="知识与证据上下文"><path class="edge" d="M 270 1216 V 1288 Q 270 1298 280 1298 H 490 Q 500 1298 500 1308 V 1350"/></g>
+  <g id="SOURCE" class="node external" data-node-id="SOURCE">
+    <desc>受控资料来源 | 技术文档 · 设备拓扑 · 经复核的案例</desc>
+    <rect class="node-box" x="110" y="28" width="320" height="112" rx="9"/>
+    <text class="node-title" x="270" y="66.5">受控资料来源</text>
+    <text class="node-body" x="270" y="94.5">技术文档 · 设备拓扑</text>
+    <text class="node-body" x="270" y="119.5">经复核的案例</text>
+  </g>
+  <g id="EXPERT" class="node external" data-node-id="EXPERT">
+    <desc>知识工作台 · 管理入口 | 领域专家 / 知识管理员</desc>
+    <rect class="node-box" x="570" y="28" width="320" height="112" rx="9"/>
+    <text class="node-title" x="730" y="79">知识工作台 · 管理入口</text>
+    <text class="node-body" x="730" y="107">领域专家 / 知识管理员</text>
+  </g>
+  <g id="INGEST" class="node " data-node-id="INGEST">
+    <desc>来源接入 | 来源登记 · 不可变归档 · 解析切分</desc>
+    <rect class="node-box" x="110" y="304" width="320" height="92" rx="9"/>
+    <text class="node-title" x="270" y="345">来源接入</text>
+    <text class="node-body" x="270" y="373">来源登记 · 不可变归档 · 解析切分</text>
+  </g>
+  <g id="ONTOLOGY" class="node " data-node-id="ONTOLOGY">
+    <desc>领域定义 | 版本化本体 · 知识包 · 导入映射</desc>
+    <rect class="node-box" x="570" y="304" width="320" height="92" rx="9"/>
+    <text class="node-title" x="730" y="345">领域定义</text>
+    <text class="node-body" x="730" y="373">版本化本体 · 知识包 · 导入映射</text>
+  </g>
+  <g id="CANDIDATE" class="node " data-node-id="CANDIDATE">
+    <desc>候选知识构建 | 映射 / 模型抽取 · 约束校验</desc>
+    <rect class="node-box" x="110" y="538" width="320" height="104" rx="9"/>
+    <text class="node-title" x="270" y="585">候选知识构建</text>
+    <text class="node-body" x="270" y="613">映射 / 模型抽取 · 约束校验</text>
+  </g>
+  <g id="GOVERN" class="node " data-node-id="GOVERN">
+    <desc>知识审核与发布 | 身份确认 · 证据复核 · 冲突处理</desc>
+    <rect class="node-box" x="570" y="538" width="320" height="104" rx="9"/>
+    <text class="node-title" x="730" y="585">知识审核与发布</text>
+    <text class="node-body" x="730" y="613">身份确认 · 证据复核 · 冲突处理</text>
+  </g>
+  <g id="EVIDENCE" class="node authoritative" data-node-id="EVIDENCE">
+    <desc>不可变证据库 | 来源版本 · 校验和 | 原文片段（Chunk）及位置</desc>
+    <rect class="node-box" x="110" y="822" width="320" height="132" rx="9"/>
+    <text class="node-title" x="270" y="870.5">不可变证据库</text>
+    <text class="node-body" x="270" y="898.5">来源版本 · 校验和</text>
+    <text class="node-body" x="270" y="923.5">原文片段（Chunk）及位置</text>
+  </g>
+  <g id="RELEASE" class="node authoritative" data-node-id="RELEASE">
+    <desc>已发布知识版本 | 本体 · 实体与事实 · 证据引用 | 适用范围 · 来源等级 · 审核记录</desc>
+    <rect class="node-box" x="570" y="822" width="320" height="132" rx="9"/>
+    <text class="node-title" x="730" y="870.5">已发布知识版本</text>
+    <text class="node-body" x="730" y="898.5">本体 · 实体与事实 · 证据引用</text>
+    <text class="node-body" x="730" y="923.5">适用范围 · 来源等级 · 审核记录</text>
+  </g>
+  <g id="API" class="node " data-node-id="API">
+    <desc>版本化知识与证据 API | 稳定对象 ID · 发布版本 · 精确引用 | 冲突 / 证据不足 / 不完整状态</desc>
+    <rect class="node-box" x="110" y="1100" width="320" height="116" rx="9"/>
+    <text class="node-title" x="270" y="1140.5">版本化知识与证据 API</text>
+    <text class="node-body" x="270" y="1168.5">稳定对象 ID · 发布版本 · 精确引用</text>
+    <text class="node-body" x="270" y="1193.5">冲突 / 证据不足 / 不完整状态</text>
+  </g>
+  <g id="RETRIEVAL" class="node " data-node-id="RETRIEVAL">
+    <desc>知识检索与浏览 | 关键词 / 向量召回 · 有界图扩展</desc>
+    <rect class="node-box" x="570" y="1100" width="320" height="116" rx="9"/>
+    <text class="node-title" x="730" y="1140.5">知识检索与浏览</text>
+    <text class="node-body" x="730" y="1168.5">关键词 / 向量召回</text>
+    <text class="node-body" x="730" y="1193.5">有界图扩展</text>
+  </g>
+  <g id="CONSUMER" class="node external" data-node-id="CONSUMER">
+    <desc>知识使用方 | 工作台用户 · 业务应用 | DeerFlow / 领域分析服务</desc>
+    <rect class="node-box" x="210" y="1350" width="580" height="104" rx="9"/>
+    <text class="node-title" x="500" y="1397">知识使用方</text>
+    <text class="node-body" x="500" y="1425">工作台用户 · 业务应用 · DeerFlow / 领域分析服务</text>
+  </g>
+  <g class="edge-caption"><rect class="label-bg" x="218" y="149" width="104" height="28" rx="4"/>
+    <text class="edge-label" x="270" y="166">登记 / 导入</text>
+  </g>
+  <g class="edge-caption"><rect class="label-bg" x="688" y="149" width="84" height="28" rx="4"/>
+    <text class="edge-label" x="730" y="166">本体维护</text>
+  </g>
+  <g class="edge-caption"><rect class="label-bg" x="824" y="433" width="104" height="50" rx="4"/>
+    <text class="edge-label" x="876" y="450">候选复核与</text>
+    <text class="edge-label" x="876" y="472">发布管理</text>
+  </g>
+  <g class="edge-caption"><rect class="label-bg" x="150" y="479" width="112" height="28" rx="4"/>
+    <text class="edge-label" x="206" y="496">解析后的资料</text>
+  </g>
+  <g class="edge-caption"><rect class="label-bg" x="470" y="437" width="132" height="28" rx="4"/>
+    <text class="edge-label" x="536" y="454">结构与映射约束</text>
+  </g>
+  <g class="edge-caption"><rect class="label-bg" x="438" y="549" width="124" height="28" rx="4"/>
+    <text class="edge-label" x="500" y="566">候选及其证据</text>
+  </g>
+  <g class="edge-caption"><rect class="label-bg" x="90" y="697" width="112" height="28" rx="4"/>
+    <text class="edge-label" x="146" y="714">原文与定位</text>
+  </g>
+  <g class="edge-caption"><rect class="label-bg" x="650" y="697" width="160" height="28" rx="4"/>
+    <text class="edge-label" x="730" y="714">发布校验与显式批准</text>
+  </g>
+  <g class="edge-caption"><rect class="label-bg" x="460" y="847" width="80" height="28" rx="4"/>
+    <text class="edge-label" x="500" y="864">事实追溯</text>
+  </g>
+  <g class="edge-caption"><rect class="label-bg" x="650" y="991" width="160" height="28" rx="4"/>
+    <text class="edge-label" x="730" y="1008">限定发布版本与权限</text>
+  </g>
+  <g class="edge-caption"><rect class="label-bg" x="214" y="991" width="112" height="28" rx="4"/>
+    <text class="edge-label" x="270" y="1008">授权证据读取</text>
+  </g>
+  <g class="edge-caption"><rect class="label-bg" x="457" y="1101" width="86" height="50" rx="4"/>
+    <text class="edge-label" x="500" y="1118">检索结果</text>
+    <text class="edge-label" x="500" y="1140">与引用</text>
+  </g>
+  <g class="edge-caption"><rect class="label-bg" x="310" y="1263" width="148" height="28" rx="4"/>
+    <text class="edge-label" x="384" y="1280">知识与证据上下文</text>
+  </g>
+</svg>
